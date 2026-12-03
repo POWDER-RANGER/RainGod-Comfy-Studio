@@ -32,7 +32,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi import Path as FPath
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from requests.exceptions import RequestException
 
 from . import project_store
@@ -157,7 +157,7 @@ class GenerateRequest(BaseModel):
 
 
 class CreateProjectRequest(BaseModel):
-    name: str = Field(..., min_length=1, max_length=120)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     description: str = Field(default="", max_length=2000)
 
 
@@ -439,7 +439,7 @@ async def generate(
 async def create_project(req: CreateProjectRequest) -> dict[str, Any]:
     """Create a project in the local SQLite development store."""
     try:
-        return project_store.create_project(req.name.strip(), req.description.strip())
+        return project_store.create_project(req.name, req.description.strip())
     except Exception as exc:
         logger.exception("Could not create project")
         raise HTTPException(status_code=503, detail="Project storage is unavailable") from exc
