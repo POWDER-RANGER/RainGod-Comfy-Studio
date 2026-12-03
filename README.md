@@ -82,6 +82,19 @@ Then open `http://localhost:8000/docs` for the API or `switchboard/index.html` i
 
 `POST /projects` creates a project and `GET /projects/{project_id}` returns its metadata, recorded generation jobs, and saved assets. To attach a ComfyUI request to a project, include its `project_id` and `"approved": true` in `POST /generate`. The local SQLite database defaults to `.raingod/raingod.sqlite3`; set `RAINGOD_DB_PATH` to choose another location. Jobs retain their prompt/settings, approval decision, seed/workflow settings, provider run ID, and submission state across API restarts. When a project-linked image is retrieved from ComfyUI, the studio copies the bytes into `.raingod/assets` and records their MIME type, byte size, and SHA-256 hash. The saved copy is served from `/projects/{project_id}/assets/{asset_id}` and verified against its stored hash when read.
 
+To try project creation locally, start the backend on loopback with
+`uvicorn backend.rain_backend:app --host 127.0.0.1 --port 8000`. From a second terminal, run:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8000/projects -H 'Content-Type: application/json' -d '{"name":"Cover study"}'
+```
+
+Copy the returned `id`, restart the backend from the same directory, and open
+`http://127.0.0.1:8000/projects/<id>` with that ID. The saved name and ID persist.
+A new project has empty `jobs` and `assets` lists. This workflow requires neither
+a running ComfyUI engine nor provider credentials. Project names must contain
+at least one non-whitespace character.
+
 This is an initial local persistence slice. It saves image bytes only when a client retrieves them, so it does not yet automatically capture an output before ComfyUI history expires or recover queued/running jobs after a restart. It also has no authentication or per-user access control and does not support shared/multi-instance operation. Do not expose this API publicly or use its SQLite/file storage as a cloud datastore. Private deployment still needs authenticated access, managed PostgreSQL, private object storage, and a recovery-capable worker/queue before real staging can meet the product milestone.
 
 ---

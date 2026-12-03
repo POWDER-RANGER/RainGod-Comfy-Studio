@@ -31,6 +31,15 @@ def test_create_and_read_project_persists_across_requests(
     assert fetched.json()["jobs"] == []
 
 
+def test_create_project_rejects_blank_name(client: TestClient, monkeypatch, tmp_path: Path) -> None:
+    _use_test_store(monkeypatch, tmp_path)
+
+    response = client.post("/projects", json={"name": " \t "})
+
+    assert response.status_code == 422
+    assert not (tmp_path / "projects.sqlite3").exists()
+
+
 def test_project_generation_requires_explicit_approval(
     client: TestClient, monkeypatch, tmp_path: Path
 ) -> None:
